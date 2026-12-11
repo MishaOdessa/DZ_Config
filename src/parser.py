@@ -18,6 +18,7 @@ class ConfigParser:
     def __init__(self) -> None:
         """Initialize constant table, lexer, and PLY yacc parser."""
         self.constants: dict[str, Any] = {}
+        self.substitutions: list[tuple[int, str, Any]] = []
         self.lexer = build_lexer()
         self.parser = yacc.yacc(
             module=self,
@@ -28,6 +29,7 @@ class ConfigParser:
     def parse(self, text: str) -> Any:
         """Parse configuration text and return evaluated Python structure."""
         self.constants = {}
+        self.substitutions = []
         self.lexer.lineno = 1
         result = self.parser.parse(text, lexer=self.lexer)
         return {} if result is None else result
@@ -68,8 +70,12 @@ class ConfigParser:
         """value : CONST_OPEN NAME RBRACKET"""
         name = prod[2]
         if name not in self.constants:
-            raise ConfigSemanticError(f"Undefined constant '{name}'")
+            raise ConfigSemanticError(
+                f"Константа '{name}' не объявлена (ожидалось: {name} := ...)",
+                prod.lineno(2),
+            )
         prod[0] = self.constants[name]
+        self.substitutions.append((prod.lineno(2), name, prod[0]))
 
     def p_dict_empty(self, prod: yacc.YaccProduction) -> None:
         """dict_expr : LBRACE RBRACE"""
@@ -106,9 +112,9 @@ class ConfigParser:
     def p_error(self, token: Any) -> None:
         """Raise descriptive syntax error on unexpected token or EOF."""
         if token is None:
-            raise ConfigSyntaxError("Unexpected end of input")
+            raise ConfigSyntaxError("Неожиданный конец файла")
         raise ConfigSyntaxError(
-            f"Unexpected token '{token.value}' ({token.type})",
+            f"Неожиданная лексема '{token.value}' ({token.type})",
             token.lineno,
         )
 

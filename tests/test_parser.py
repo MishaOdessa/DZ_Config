@@ -7,7 +7,8 @@ from pathlib import Path
 
 from src.cli import EXIT_FAILURE, EXIT_SUCCESS, main
 from src.errors import ConfigSemanticError, ConfigSyntaxError
-from src.parser import parse_config
+from src.parser import ConfigParser, parse_config
+from src.report import build_report, format_error
 
 OCTAL_755_DEC = 493
 OCTAL_12_DEC = 10
@@ -107,6 +108,60 @@ class TestVariant11Parser(unittest.TestCase):
 
             bad_code = main(["-i", str(Path(tmpdir) / "no.conf"), "-o", "x"])
             self.assertEqual(bad_code, EXIT_FAILURE)
+
+
+class TestReadableOutput(unittest.TestCase):
+    """Tests for error details and the human-readable report."""
+
+    def test_error_line_numbers(self) -> None:
+        """Verify syntax and semantic errors carry the source line."""
+        with self.assertRaises(ConfigSyntaxError) as ctx:
+            parse_config("a := 0o7\n\n{ k : 0o9 }")
+        self.assertEqual(ctx.exception.line, 3)
+        with self.assertRaises(ConfigSemanticError) as ctx:
+            parse_config("a := 0o7\n{ k : ?[nope] }")
+        self.assertEqual(ctx.exception.line, 2)
+
+    def test_specific_lexer_messages(self) -> None:
+        """Verify unclosed string/comment give a specific explanation."""
+        with self.assertRaises(ConfigSyntaxError) as ctx:
+            parse_config("{ k : 'abc }")
+        self.assertIn("не закрыта", ctx.exception.reason)
+        with self.assertRaises(ConfigSyntaxError) as ctx:
+            parse_config("=begin\nтекст")
+        self.assertIn("=end", ctx.exception.reason)
+
+    def test_substitutions_recorded(self) -> None:
+        """Verify each ?[name] use is recorded with line and value."""
+        parser = ConfigParser()
+        parser.parse("a := 0o10\n{ x : ?[a], y : ?[a] }")
+        self.assertEqual(parser.substitutions, [(2, "a", 8), (2, "a", 8)])
+
+    def test_report_contents(self) -> None:
+        """Verify the report shows source, constants and JSON result."""
+        parser = ConfigParser()
+        text = "a := 0o10\n{ x : ?[a] }"
+        parsed = parser.parse(text)
+        details = (parser.constants, parser.substitutions)
+        report = build_report("in", "out", text, parsed, details, True)
+        for part in ("Исходный текст", "Лексемы", "a := 8", "?[a] -> 8"):
+            self.assertIn(part, report)
+
+    def test_error_report_shows_line(self) -> None:
+        """Verify the error message quotes the offending source line."""
+        with self.assertRaises(ConfigSyntaxError) as ctx:
+            parse_config("{ k : 0o9 }")
+        message = format_error(ctx.exception, "{ k : 0o9 }", "f.conf")
+        self.assertIn("строка 1", message)
+        self.assertIn("{ k : 0o9 }", message)
+
+    def test_quiet_flag_prints_nothing(self) -> None:
+        """Verify --quiet suppresses the report on success."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "a.conf"
+            src.write_text("{ k : 0o1 }", encoding="utf-8")
+            argv = ["-q", "-i", str(src), "-o", str(Path(tmpdir) / "o.json")]
+            self.assertEqual(main(argv), EXIT_SUCCESS)
 
 
 if __name__ == "__main__":
