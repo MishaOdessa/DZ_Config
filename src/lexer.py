@@ -1,5 +1,7 @@
 """PLY-based lexical analyzer for Variant 11 configuration language."""
 
+import re
+
 import ply.lex as lex
 
 from src.errors import ConfigSyntaxError
@@ -63,10 +65,21 @@ def t_newline(token: lex.LexToken) -> None:
     token.lexer.lineno += len(token.value)
 
 
+def describe_bad_input(rest: str) -> str:
+    """Explain in Russian why the text at the lexer position is invalid."""
+    if re.match(r"0[oO]", rest):
+        return "Неверное восьмеричное число: после 0o нужны цифры 0-7"
+    if rest.startswith("'"):
+        return "Строка не закрыта: не найдена закрывающая кавычка '"
+    if rest.startswith("=begin"):
+        return "Многострочный комментарий не закрыт: не найден =end"
+    return f"Недопустимый символ '{rest[0]}'"
+
+
 def t_error(token: lex.LexToken) -> None:
     """Handle illegal characters during lexical analysis."""
-    bad_char = token.value[0]
-    raise ConfigSyntaxError(f"Unexpected character '{bad_char}'", token.lineno)
+    rest = token.lexer.lexdata[token.lexpos:]
+    raise ConfigSyntaxError(describe_bad_input(rest), token.lineno)
 
 
 def build_lexer() -> lex.Lexer:
