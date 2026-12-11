@@ -16,16 +16,16 @@ OCTAL_BASE = 8
 QUOTE_OFFSET = 1
 
 tokens = (
-    "ASSIGN",
-    "CONST_OPEN",
-    "RBRACKET",
-    "LBRACE",
-    "RBRACE",
-    "COLON",
-    "COMMA",
-    "OCTAL",
-    "STRING",
-    "NAME",
+    "assign",
+    "const_open",
+    "rbracket",
+    "lbrace",
+    "rbrace",
+    "colon",
+    "comma",
+    "octal",
+    "string",
+    "name",
 )
 
 
@@ -86,20 +86,20 @@ def report_bad_input(token: lex.LexToken) -> None:
 
 
 RULES = {
-    "t_MULTILINE_COMMENT": skip_multiline_comment,
-    "t_SINGLE_COMMENT": skip_single_comment,
-    "t_OCTAL": read_octal,
-    "t_STRING": read_string,
-    "t_NAME": read_name,
+    "t_multiline_comment": skip_multiline_comment,
+    "t_single_comment": skip_single_comment,
+    "t_octal": read_octal,
+    "t_string": read_string,
+    "t_name": read_name,
     "t_newline": count_newlines,
     "t_error": report_bad_input,
-    "t_ASSIGN": r":=",
-    "t_CONST_OPEN": r"\?\[",
-    "t_RBRACKET": r"\]",
-    "t_LBRACE": r"\{",
-    "t_RBRACE": r"\}",
-    "t_COLON": r":",
-    "t_COMMA": r",",
+    "t_assign": r":=",
+    "t_const_open": r"\?\[",
+    "t_rbracket": r"\]",
+    "t_lbrace": r"\{",
+    "t_rbrace": r"\}",
+    "t_colon": r":",
+    "t_comma": r",",
     "t_ignore": " \t\r",
 }
 

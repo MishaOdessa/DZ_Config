@@ -30,7 +30,7 @@ def format_source(text: str) -> str:
 
 def show_token(token: Any) -> str:
     """Show a token value; octal numbers as 0o... with decimal value."""
-    if token.type == "OCTAL":
+    if token.type == "octal":
         return f"{oct(token.value)}  (= {token.value})"
     return repr(token.value)
 

@@ -51,15 +51,15 @@ class ConfigParser:
         prod[0] = None
 
     def p_const_decl(self, prod: yacc.YaccProduction) -> None:
-        """const_decl : NAME ASSIGN value"""
+        """const_decl : name assign value"""
         self.constants[prod[1]] = prod[3]
 
     def p_value_octal(self, prod: yacc.YaccProduction) -> None:
-        """value : OCTAL"""
+        """value : octal"""
         prod[0] = prod[1]
 
     def p_value_string(self, prod: yacc.YaccProduction) -> None:
-        """value : STRING"""
+        """value : string"""
         prod[0] = prod[1]
 
     def p_value_dict(self, prod: yacc.YaccProduction) -> None:
@@ -67,7 +67,7 @@ class ConfigParser:
         prod[0] = prod[1]
 
     def p_value_const_eval(self, prod: yacc.YaccProduction) -> None:
-        """value : CONST_OPEN NAME RBRACKET"""
+        """value : const_open name rbracket"""
         name = prod[2]
         if name not in self.constants:
             raise ConfigSemanticError(
@@ -78,15 +78,15 @@ class ConfigParser:
         self.substitutions.append((prod.lineno(2), name, prod[0]))
 
     def p_dict_empty(self, prod: yacc.YaccProduction) -> None:
-        """dict_expr : LBRACE RBRACE"""
+        """dict_expr : lbrace rbrace"""
         prod[0] = {}
 
     def p_dict_filled(self, prod: yacc.YaccProduction) -> None:
-        """dict_expr : LBRACE dict_items RBRACE"""
+        """dict_expr : lbrace dict_items rbrace"""
         prod[0] = prod[2]
 
     def p_dict_filled_trailing_comma(self, prod: yacc.YaccProduction) -> None:
-        """dict_expr : LBRACE dict_items COMMA RBRACE"""
+        """dict_expr : lbrace dict_items comma rbrace"""
         prod[0] = prod[2]
 
     def p_dict_items_single(self, prod: yacc.YaccProduction) -> None:
@@ -95,14 +95,14 @@ class ConfigParser:
         prod[0] = {key: val}
 
     def p_dict_items_many(self, prod: yacc.YaccProduction) -> None:
-        """dict_items : dict_items COMMA dict_item"""
+        """dict_items : dict_items comma dict_item"""
         mapping = dict(prod[1])
         key, val = prod[3]
         mapping[key] = val
         prod[0] = mapping
 
     def p_dict_item(self, prod: yacc.YaccProduction) -> None:
-        """dict_item : NAME COLON value"""
+        """dict_item : name colon value"""
         prod[0] = (prod[1], prod[3])
 
     def p_empty(self, prod: yacc.YaccProduction) -> None:

@@ -1,0 +1,8 @@
+{
+  "name": "MyApp",
+  "port": 1000,
+  "limits": {
+    "maxUsers": 100,
+    "timeout": 30
+  }
+}
